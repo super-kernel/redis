@@ -27,7 +27,10 @@ final class RedisConnection implements ConnectionInterface
         }
     }
 
-    /** @throws RedisConnectionException When the connection cannot be established or configured */
+    /**
+     * @throws RedisConnectionException When the TCP socket hook is off in a coroutine, or the connection cannot be
+     *                                  established or configured
+     */
     public function connect(): void
     {
         NativeClientSetup::connect($this->redis, $this->option, $this->database, $this->connected);
@@ -62,9 +65,14 @@ final class RedisConnection implements ConnectionInterface
         }
     }
 
-    /** @throws RedisConnectionException When cleanup or connection establishment fails */
+    /**
+     * @throws RedisConnectionException When cleanup fails, the TCP socket hook is off in a coroutine, or connection
+     *                                  establishment fails
+     */
     public function reconnect(): void
     {
+        // Refuse before cleanup, so that an established client survives a refused reconnection.
+        NativeClientSetup::assertSocketHook();
         NativeClientCleanup::close($this->redis, $this->connected);
         NativeClientSetup::connect($this->redis, $this->option, $this->database, $this->connected);
     }

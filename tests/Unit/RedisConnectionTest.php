@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace SuperKernel\Redis\Tests\Unit;
 
+use Closure;
 use InvalidArgumentException;
 use PHPUnit\Framework\MockObject\MockObject;
-use PHPUnit\Framework\TestCase;
 use Redis;
 use RedisException;
 use RuntimeException;
@@ -14,9 +14,14 @@ use SuperKernel\Redis\Connection\RedisConnection;
 use SuperKernel\Redis\Exception\RedisConnectionException;
 use SuperKernel\Redis\Factory\RedisConnectionFactory;
 use SuperKernel\Redis\Tests\Fixture\RedisOptions;
+use SuperKernel\Redis\Tests\Support\CoroutineTestCase;
+use Swoole\Runtime;
 use Throwable;
 
-final class RedisConnectionTest extends TestCase
+use const SWOOLE_HOOK_ALL;
+use const SWOOLE_HOOK_TCP;
+
+final class RedisConnectionTest extends CoroutineTestCase
 {
     /** @throws Throwable When database override setup or native connection initialization fails */
     public function testExplicitDatabaseOverrideDoesNotReplaceOrMutateApplicationConfiguration(): void
@@ -185,6 +190,82 @@ final class RedisConnectionTest extends TestCase
         self::assertFalse($connection->isHealthy());
         $this->expectException(RedisConnectionException::class);
         $connection->client();
+    }
+
+    /** @throws Throwable When the coroutine fails otherwise */
+    public function testACoroutineWithoutTheTcpHookIsRefusedBeforeConnecting(): void
+    {
+        $native = $this->createMock(Redis::class);
+        $native->expects(self::never())->method('connect');
+        $connection = new RedisConnection(RedisOptions::create(), $native);
+
+        $this->expectException(RedisConnectionException::class);
+        $this->expectExceptionMessageIs(
+            'A coroutine can use Redis only with Swoole\'s socket hooks, or each command blocks its thread; enable them'
+            . ' with the server setting hook_flags or Swoole\Runtime::enableCoroutine(), such as SWOOLE_HOOK_ALL.',
+        );
+
+        // PHPUnit mock events require a bound TestCase on the coroutine call stack.
+        $this->runCoroutine(function () use ($connection): void {
+            self::withHooks(SWOOLE_HOOK_ALL & ~SWOOLE_HOOK_TCP, $connection->connect(...));
+        });
+    }
+
+    /** @throws Throwable When connection setup or the coroutine fails otherwise */
+    public function testARefusedReconnectionKeepsTheEstablishedClient(): void
+    {
+        $native = $this->native();
+        $native->expects(self::once())->method('connect');
+        $native->expects(self::never())->method('close');
+        $connection = new RedisConnection(RedisOptions::create(), $native);
+        $connection->connect();
+        $refusal = null;
+
+        // PHPUnit mock events require a bound TestCase on the coroutine call stack.
+        $this->runCoroutine(function () use ($connection, &$refusal): void {
+            try {
+                self::withHooks(SWOOLE_HOOK_ALL & ~SWOOLE_HOOK_TCP, $connection->reconnect(...));
+            } catch (RedisConnectionException $exception) {
+                $refusal = $exception;
+            }
+        });
+
+        self::assertInstanceOf(RedisConnectionException::class, $refusal);
+        self::assertSame($native, $connection->client());
+    }
+
+    /** @throws Throwable When the coroutine or connection setup fails */
+    public function testACoroutineWithTheTcpHookConnects(): void
+    {
+        $native = $this->native();
+        $native->expects(self::once())->method('connect');
+        $connection = new RedisConnection(RedisOptions::create(), $native);
+
+        // PHPUnit mock events require a bound TestCase on the coroutine call stack.
+        $this->runCoroutine(function () use ($connection): void {
+            self::withHooks(SWOOLE_HOOK_TCP, $connection->connect(...));
+        });
+
+        self::assertSame($native, $connection->client());
+    }
+
+    /**
+     * Run the callback with only the given Swoole hooks enabled, then restore the previous ones.
+     *
+     * @param Closure(): void $callback
+     *
+     * @throws Throwable When the callback fails
+     */
+    private static function withHooks(int $flags, Closure $callback): void
+    {
+        $previous = Runtime::getHookFlags();
+        Runtime::setHookFlags($flags);
+
+        try {
+            $callback();
+        } finally {
+            Runtime::setHookFlags($previous);
+        }
     }
 
     private function native(): Redis&MockObject
