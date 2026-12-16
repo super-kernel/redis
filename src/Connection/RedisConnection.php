@@ -71,6 +71,8 @@ final class RedisConnection implements ConnectionInterface
      */
     public function reconnect(): void
     {
+        // Refuse before cleanup, so that an established client survives a refused reconnection.
+        NativeClientSetup::assertSocketHook();
         NativeClientCleanup::close($this->redis, $this->connected);
         NativeClientSetup::connect($this->redis, $this->option, $this->database, $this->connected);
     }

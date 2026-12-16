@@ -21,6 +21,23 @@ use const SWOOLE_HOOK_TCP;
 final class NativeClientSetup
 {
     /**
+     * Refuse a connection in a coroutine without Swoole's TCP socket hook, before any I/O or cleanup: phpredis reaches
+     * Redis over TCP, which a coroutine waits for without blocking its thread only through the hook.
+     *
+     * @throws RedisConnectionException When the TCP socket hook is off in a coroutine
+     */
+    public static function assertSocketHook(): void
+    {
+        if (0 < Coroutine::getCid() && 0 === (Runtime::getHookFlags() & SWOOLE_HOOK_TCP)) {
+            throw new RedisConnectionException(
+                'A coroutine can use Redis only with Swoole\'s socket hooks, or each command blocks its thread; enable'
+                . ' them with the server setting hook_flags or Swoole\Runtime::enableCoroutine(), such as'
+                . ' SWOOLE_HOOK_ALL.',
+            );
+        }
+    }
+
+    /**
      * @param bool $connected The owning connection's established state; setup is skipped while it is true and it
      *                        becomes true only after authentication and database selection succeed
      *
@@ -33,14 +50,7 @@ final class NativeClientSetup
             return;
         }
 
-        // phpredis reaches Redis over TCP, which a coroutine waits for without blocking only through the hook.
-        if (0 < Coroutine::getCid() && 0 === (Runtime::getHookFlags() & SWOOLE_HOOK_TCP)) {
-            throw new RedisConnectionException(
-                'A coroutine can use Redis only with Swoole\'s socket hooks, or each command blocks its thread; enable'
-                . ' them with the server setting hook_flags or Swoole\Runtime::enableCoroutine(), such as'
-                . ' SWOOLE_HOOK_ALL.',
-            );
-        }
+        self::assertSocketHook();
 
         try {
             if (!$redis->connect(

@@ -211,6 +211,29 @@ final class RedisConnectionTest extends CoroutineTestCase
         });
     }
 
+    /** @throws Throwable When connection setup or the coroutine fails otherwise */
+    public function testARefusedReconnectionKeepsTheEstablishedClient(): void
+    {
+        $native = $this->native();
+        $native->expects(self::once())->method('connect');
+        $native->expects(self::never())->method('close');
+        $connection = new RedisConnection(RedisOptions::create(), $native);
+        $connection->connect();
+        $refusal = null;
+
+        // PHPUnit mock events require a bound TestCase on the coroutine call stack.
+        $this->runCoroutine(function () use ($connection, &$refusal): void {
+            try {
+                self::withHooks(SWOOLE_HOOK_ALL & ~SWOOLE_HOOK_TCP, $connection->reconnect(...));
+            } catch (RedisConnectionException $exception) {
+                $refusal = $exception;
+            }
+        });
+
+        self::assertInstanceOf(RedisConnectionException::class, $refusal);
+        self::assertSame($native, $connection->client());
+    }
+
     /** @throws Throwable When the coroutine or connection setup fails */
     public function testACoroutineWithTheTcpHookConnects(): void
     {
