@@ -10,7 +10,9 @@ use LogicException;
 use PHPUnit\Framework\MockObject\MockObject;
 use Redis;
 use ReflectionClass;
+use ReflectionParameter;
 use ReflectionProperty;
+use SensitiveParameter;
 use SuperKernel\Pool\Capacity\CoroutineCapacity;
 use SuperKernel\Pool\Config\PoolOption;
 use SuperKernel\Pool\Constants\HealthCheckMode;
@@ -206,6 +208,17 @@ final class RedisConfigTest extends CoroutineTestCase
         $this->expectException(Error::class);
 
         new ReflectionProperty($option, 'host')->setValue($option, 'changed');
+    }
+
+    /** @throws Throwable When reflecting the constructor fails */
+    public function testKeepsThePasswordOutOfStackTraces(): void
+    {
+        $password = new ReflectionParameter([
+            RedisConfig::class,
+            '__construct',
+        ], 'password');
+
+        self::assertCount(1, $password->getAttributes(SensitiveParameter::class));
     }
 
     /** @throws Throwable When creating the capacity coordinator or frequency policy fails */
