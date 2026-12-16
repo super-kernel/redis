@@ -12,7 +12,7 @@
 composer require super-kernel/redis
 ```
 
-The package needs the `redis` extension `>=6.3.0 <6.4` and the Swoole extension `>=6.2.3 <6.3`; connections are borrowed inside coroutines. It uses `super-kernel/pool` for pooling and `super-kernel/config` to find the configuration, and needs SKERNEL to build the project.
+The package needs the `redis` extension `>=6.3.0 <6.4` and the Swoole extension `>=6.2.3 <6.3`; connections are borrowed inside coroutines that run with Swoole's socket hooks. It uses `super-kernel/pool` for pooling and `super-kernel/config` to find the configuration, and needs SKERNEL to build the project.
 
 ## What it provides
 
@@ -120,6 +120,7 @@ It prints `Hello from Redis`.
 ## Behavior to know
 
 - Connections are borrowed only inside a coroutine; elsewhere `get()` raises `SuperKernel\Pool\Exception\PoolException` with `Redis connection acquisition requires an active Swoole coroutine.` No connection is opened before the first `get()`.
+- phpredis waits for Redis without blocking only through Swoole's TCP socket hook. `Swoole\Coroutine\run()` enables it, but a Swoole server starts its workers without it unless its settings say otherwise: add `Swoole\Constant::OPTION_HOOK_FLAGS => SWOOLE_HOOK_ALL` to the `settings()` of your `SwooleServerConfigInterface`. Without the hook, opening a connection in a coroutine raises `SuperKernel\Redis\Exception\RedisConnectionException` with a message that starts `A coroutine can use Redis only with Swoole's socket hooks`.
 - An unknown name raises `SuperKernel\Config\Exception\ConfigurationNotFoundException` with `No Redis configuration item is registered for this name.`; with several items and no default, only unnamed access fails.
 - Invalid settings raise `SuperKernel\Redis\Exception\InvalidRedisConfigurationException`, for example `The Redis TCP port must be between 1 and 65535.`, before a pool is created.
 - A connection holds its pool slot until its coroutine ends, so a long-running coroutine keeps it; transactions, pipelines, the selected database, and options stay on that connection until then.

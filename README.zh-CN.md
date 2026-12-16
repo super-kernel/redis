@@ -12,7 +12,7 @@
 composer require super-kernel/redis
 ```
 
-本包需要 `>=6.3.0 <6.4` 的 `redis` 扩展和 `>=6.2.3 <6.3` 的 Swoole 扩展；连接是在协程中借用的。它使用 `super-kernel/pool` 进行池化，使用 `super-kernel/config` 查找配置，并需要 SKERNEL 构建项目。
+本包需要 `>=6.3.0 <6.4` 的 `redis` 扩展和 `>=6.2.3 <6.3` 的 Swoole 扩展；连接是在启用了 Swoole 套接字钩子的协程中借用的。它使用 `super-kernel/pool` 进行池化，使用 `super-kernel/config` 查找配置，并需要 SKERNEL 构建项目。
 
 ## 提供的能力
 
@@ -120,6 +120,7 @@ php bin/greeting.php
 ## 需要了解的行为
 
 - 只能在协程中借用连接；在其他地方，`get()` 会抛出 `SuperKernel\Pool\Exception\PoolException`，消息为 `Redis connection acquisition requires an active Swoole coroutine.` 在第一次 `get()` 之前不会打开任何连接。
+- 只有借助 Swoole 的 TCP 套接字钩子，phpredis 等待 Redis 时才不会阻塞。`Swoole\Coroutine\run()` 会启用它，但除非设置另有指定，Swoole 服务器启动的工作进程不带它：请在你的 `SwooleServerConfigInterface` 的 `settings()` 中加入 `Swoole\Constant::OPTION_HOOK_FLAGS => SWOOLE_HOOK_ALL`。缺少这个钩子时，在协程中打开连接会抛出 `SuperKernel\Redis\Exception\RedisConnectionException`，其消息以 `A coroutine can use Redis only with Swoole's socket hooks` 开头。
 - 未知名称会抛出 `SuperKernel\Config\Exception\ConfigurationNotFoundException`，消息为 `No Redis configuration item is registered for this name.`；有多个条目但没有默认条目时，只有不带名称的访问会失败。
 - 无效的设置会在创建连接池之前抛出 `SuperKernel\Redis\Exception\InvalidRedisConfigurationException`，例如 `The Redis TCP port must be between 1 and 65535.`
 - 连接在其协程结束之前一直占用连接池的槽位，因此长时间运行的协程会一直持有它；事务、管道、所选数据库和选项在此之前都保留在该连接上。
