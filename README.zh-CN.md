@@ -130,7 +130,7 @@ php bin/greeting.php
 
 ## 文档
 
-开发者文档介绍了配置条目、工厂与会话、代理、跨数据库的池化、关闭与清理、错误消息以及不要这样做的事项：[SuperKernel Redis](https://github.com/super-kernel/.github/blob/main/docs/components/redis.zh-CN.md)。
+开发者文档介绍了配置条目、工厂与会话、代理、跨数据库的池化、关闭与清理、错误消息以及不要这样做的事项：[SuperKernel Redis](https://github.com/super-kernel/.github/blob/main/docs/zh-CN/components/redis.md)。
 
 ## 许可证
 

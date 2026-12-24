@@ -130,7 +130,7 @@ It prints `Hello from Redis`.
 
 ## Documentation
 
-The developer documentation covers configuration items, the factory and sessions, the proxy, pooling across databases, shutdown and cleanup, the error messages, and what not to do: [SuperKernel Redis](https://github.com/super-kernel/.github/blob/main/docs/components/redis.md).
+The developer documentation covers configuration items, the factory and sessions, the proxy, pooling across databases, shutdown and cleanup, the error messages, and what not to do: [SuperKernel Redis](https://github.com/super-kernel/.github/blob/main/docs/en/components/redis.md).
 
 ## License
 
