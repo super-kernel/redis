@@ -84,7 +84,7 @@ final class RedisProxyTest extends CoroutineTestCase
     {
         $source = new RedisConfigurationItems();
         $source->port = (int) getenv('REDIS_TEST_PORT');
-        $source->maxConnections = 2;
+        $source->capacity = 2;
         [$factory, $pool] = $this->factory(source: $source);
         $key = 'super-kernel:redis-factory-config-test:' . bin2hex(random_bytes(8));
 
@@ -487,7 +487,7 @@ final class RedisProxyTest extends CoroutineTestCase
      *
      * @throws Throwable When proxy initialization fails
      */
-    private function factory(int $maxConnections = 1, ?MultipleConfigInterface $source = null): array
+    private function factory(int $capacity = 1, ?MultipleConfigInterface $source = null): array
     {
         $port = getenv('REDIS_TEST_PORT');
         if (false === $port || !ctype_digit($port) || 1 > (int) $port || 65535 < (int) $port) {
@@ -507,7 +507,7 @@ final class RedisProxyTest extends CoroutineTestCase
             );
         } else {
             $config = new ConfigurationRegistry([
-                RedisConfig::class => RedisOptions::create(port: (int) $port, maxConnections: $maxConnections),
+                RedisConfig::class => RedisOptions::create(port: (int) $port, capacity: $capacity),
             ]);
         }
 

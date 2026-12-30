@@ -67,7 +67,7 @@ final class RedisConfigTest extends CoroutineTestCase
             7,
         ], $selected);
         self::assertSame(3, $option->database);
-        self::assertSame(1, $option->poolOption->maxConnections());
+        self::assertSame(1, $option->poolOption->capacity()->capacity());
     }
 
     /** @throws Throwable When independent explicit pools are used or closed */
@@ -147,7 +147,7 @@ final class RedisConfigTest extends CoroutineTestCase
     {
         $factory = $this->createMock(ConnectionFactoryInterface::class);
         $factory->expects(self::never())->method('create');
-        $poolOption = new PoolOption($factory, new CoroutineCapacity(1), 1);
+        $poolOption = new PoolOption($factory, new CoroutineCapacity(1));
         $option = new RedisConfig($poolOption, host: '');
         $owner = new RedisPool();
         $this->expectException(InvalidRedisConfigurationException::class);
@@ -196,7 +196,6 @@ final class RedisConfigTest extends CoroutineTestCase
         $option = new RedisConfig(new PoolOption(
             new RedisConnectionFactory(),
             new CoroutineCapacity(1),
-            1,
         ));
         $class = new ReflectionClass($option);
         self::assertTrue($class->isFinal());
@@ -229,7 +228,6 @@ final class RedisConfigTest extends CoroutineTestCase
             poolOption: new PoolOption(
                 factory: $factory,
                 capacity: new CoroutineCapacity(count($clients)),
-                maxConnections: count($clients),
                 waitTimeout: 0.0,
                 healthChecks: HealthCheckMode::Manual,
                 frequency: new SmartLowFrequency(windowSeconds: 1.0, clock: static fn(): float => 0.0),

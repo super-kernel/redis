@@ -11,8 +11,6 @@ use SuperKernel\Redis\Connection\RedisConnection;
 use SuperKernel\Redis\Factory\RedisConnectionFactory;
 use Throwable;
 
-use function max;
-
 final class RedisOptions
 {
     /**
@@ -28,7 +26,7 @@ final class RedisOptions
         ?string     $password = null,
         float       $connectTimeout = 1.0,
         float       $readTimeout = 1.0,
-        int         $maxConnections = 2,
+        int         $capacity = 2,
         float       $waitTimeout = 0.1,
         ?PoolOption $poolOption = null,
     ): RedisConfig
@@ -36,8 +34,7 @@ final class RedisOptions
         return new RedisConfig(
             poolOption: $poolOption ?? new PoolOption(
                 factory: new RedisConnectionFactory(),
-                capacity: new CoroutineCapacity(max(1, $maxConnections)),
-                maxConnections: $maxConnections,
+                capacity: new CoroutineCapacity($capacity),
                 waitTimeout: $waitTimeout,
             ),
             host: $host,

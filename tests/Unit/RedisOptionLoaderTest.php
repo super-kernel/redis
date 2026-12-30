@@ -88,14 +88,6 @@ final class RedisOptionLoaderTest extends TestCase
             'readTimeout',
             NAN,
         ];
-        yield 'zero capacity' => [
-            'maxConnections',
-            0,
-        ];
-        yield 'negative capacity' => [
-            'maxConnections',
-            -1,
-        ];
         yield 'negative wait timeout' => [
             'waitTimeout',
             -0.1,
@@ -121,6 +113,7 @@ final class RedisOptionLoaderTest extends TestCase
     public function testRequiresAnApplicationConfigurationDeclaration(): void
     {
         $this->expectException(ConfigurationNotFoundException::class);
+        $this->expectExceptionMessageIs('No default Redis configuration item is declared.');
 
         new RedisOptionLoader(new ConfigurationRegistry([]))->get();
     }

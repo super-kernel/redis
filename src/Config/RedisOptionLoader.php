@@ -9,6 +9,8 @@ use SuperKernel\Config\Exception\ConfigurationNotFoundException;
 use SuperKernel\Contract\ConfigInterface;
 use SuperKernel\Redis\Exception\InvalidRedisConfigurationException;
 
+use function sprintf;
+
 /** Applies Redis validation to named items owned and retained by Config. */
 final readonly class RedisOptionLoader
 {
@@ -24,7 +26,11 @@ final readonly class RedisOptionLoader
     public function get(?string $name = null): RedisConfig
     {
         $configuration = $this->config->get(RedisConfig::class, $name)
-            ?? throw new ConfigurationNotFoundException('No Redis configuration item is registered for this name.');
+            ?? throw new ConfigurationNotFoundException(
+                null === $name
+                    ? 'No default Redis configuration item is declared.'
+                    : sprintf('No Redis configuration item is named "%s".', $name),
+            );
 
         if (!$configuration instanceof RedisConfig) {
             throw new InvalidRedisConfigurationException('The Redis configuration item must be a RedisConfig.');

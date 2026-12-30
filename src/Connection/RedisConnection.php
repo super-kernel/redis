@@ -11,6 +11,7 @@ use SuperKernel\Pool\Contract\ConnectionInterface;
 use SuperKernel\Redis\Config\RedisConfig;
 use SuperKernel\Redis\Exception\RedisConnectionException;
 
+/** @internal Adapts a native Redis client to the pool; RedisFactory::get() returns the native client instead. */
 final class RedisConnection implements ConnectionInterface
 {
     private bool $connected = false;

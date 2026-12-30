@@ -13,7 +13,7 @@ use Throwable;
 final class RedisConfigurationItems implements MultipleConfigInterface
 {
     public int $port = 6379;
-    public int $maxConnections = 1;
+    public int $capacity = 1;
     public string $cacheHost = '127.0.0.1';
 
     /** @var array<string, int> */
@@ -25,7 +25,7 @@ final class RedisConfigurationItems implements MultipleConfigInterface
     {
         $this->calls['primary'] = ($this->calls['primary'] ?? 0) + 1;
 
-        return RedisOptions::create(port: $this->port, maxConnections: $this->maxConnections);
+        return RedisOptions::create(port: $this->port, capacity: $this->capacity);
     }
 
     /** @throws Throwable When assembling the cache option fails */
@@ -38,7 +38,7 @@ final class RedisConfigurationItems implements MultipleConfigInterface
             host: $this->cacheHost,
             port: $this->port,
             database: 1,
-            maxConnections: $this->maxConnections,
+            capacity: $this->capacity,
         );
     }
 
@@ -46,6 +46,6 @@ final class RedisConfigurationItems implements MultipleConfigInterface
     #[Configuration]
     public function independent(): RedisConfig
     {
-        return RedisOptions::create(port: $this->port, maxConnections: $this->maxConnections);
+        return RedisOptions::create(port: $this->port, capacity: $this->capacity);
     }
 }
