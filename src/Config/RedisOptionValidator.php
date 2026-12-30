@@ -10,7 +10,11 @@ use function is_finite;
 use function str_contains;
 use function trim;
 
-/** Validates connection settings without replacing the application's configuration object. */
+/**
+ * Validates connection settings without replacing the application's configuration object.
+ *
+ * @internal redisOptionLoader validates every item with it; use the loader instead
+ */
 final class RedisOptionValidator
 {
     /** @throws InvalidRedisConfigurationException When connection or pool settings are invalid */
@@ -47,18 +51,10 @@ final class RedisOptionValidator
             }
         }
 
-        if (1 > $config->poolOption->maxConnections()) {
-            throw new InvalidRedisConfigurationException('The Redis pool must allow at least one connection.');
-        }
-
         if (!is_finite($config->poolOption->waitTimeout()) || 0 > $config->poolOption->waitTimeout()) {
             throw new InvalidRedisConfigurationException(
                 'The Redis pool wait timeout must be finite and non-negative.',
             );
-        }
-
-        if ($config->poolOption->capacity()->capacity() !== $config->poolOption->maxConnections()) {
-            throw new InvalidRedisConfigurationException('The Redis pool capacity must match its connection limit.');
         }
     }
 }

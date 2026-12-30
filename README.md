@@ -59,7 +59,6 @@ final class RedisConfigurations implements MultipleConfigInterface
             poolOption: new PoolOption(
                 factory: new RedisConnectionFactory(),
                 capacity: new CoroutineCapacity(8),
-                maxConnections: 8,
             ),
             host: '127.0.0.1',
             port: 6379,
@@ -121,7 +120,7 @@ It prints `Hello from Redis`.
 
 - Connections are borrowed only inside a coroutine; elsewhere `get()` raises `SuperKernel\Pool\Exception\PoolException` with `Redis connection acquisition requires an active Swoole coroutine.` No connection is opened before the first `get()`.
 - phpredis waits for Redis without blocking only through Swoole's TCP socket hook. `Swoole\Coroutine\run()` enables it, but a Swoole server starts its workers without it unless its settings say otherwise: add `Swoole\Constant::OPTION_HOOK_FLAGS => SWOOLE_HOOK_ALL` to the `settings()` of your `SwooleServerConfigInterface`. Without the hook, opening a connection in a coroutine raises `SuperKernel\Redis\Exception\RedisConnectionException` with a message that starts `A coroutine can use Redis only with Swoole's socket hooks`.
-- An unknown name raises `SuperKernel\Config\Exception\ConfigurationNotFoundException` with `No Redis configuration item is registered for this name.`; with several items and no default, only unnamed access fails.
+- An unknown name raises `SuperKernel\Config\Exception\ConfigurationNotFoundException` that names it, such as `No Redis configuration item is named "sessions".`; with several items and no default, only unnamed access fails.
 - Invalid settings raise `SuperKernel\Redis\Exception\InvalidRedisConfigurationException`, for example `The Redis TCP port must be between 1 and 65535.`, before a pool is created.
 - A connection holds its pool slot until its coroutine ends, so a long-running coroutine keeps it; transactions, pipelines, the selected database, and options stay on that connection until then.
 - A proxy call that throws retires its connection; later use of the same item and database in that coroutine raises `The native Redis session has already been retired.`

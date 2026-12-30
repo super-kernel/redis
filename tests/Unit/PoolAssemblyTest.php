@@ -45,11 +45,10 @@ final class PoolAssemblyTest extends TestCase
     /** @throws Throwable When option assembly, connection creation or unused shutdown fails */
     public function testConcretePoolOptionsPreserveFactoryConfigurationWithoutConnecting(): void
     {
-        $config = RedisOptions::create(host: 'unreachable-redis.invalid', maxConnections: 3, waitTimeout: 0.25);
+        $config = RedisOptions::create(host: 'unreachable-redis.invalid', capacity: 3, waitTimeout: 0.25);
         $option = new PoolOption(
             factory: new RedisConnectionFactory($config, 7),
-            capacity: new CoroutineCapacity($config->poolOption->maxConnections()),
-            maxConnections: $config->poolOption->maxConnections(),
+            capacity: new CoroutineCapacity($config->poolOption->capacity()->capacity()),
             waitTimeout: $config->poolOption->waitTimeout(),
         );
         $pool = new Pool($option);
@@ -58,7 +57,6 @@ final class PoolAssemblyTest extends TestCase
         self::assertSame($config, new ReflectionProperty(RedisConnection::class, 'option')->getValue($connection));
         self::assertSame(7, new ReflectionProperty(RedisConnection::class, 'database')->getValue($connection));
         self::assertSame(0, $config->database);
-        self::assertSame(3, $option->maxConnections());
         self::assertSame(0.25, $option->waitTimeout());
         self::assertSame(3, $option->capacity()->capacity());
         self::assertFalse($connection->isHealthy());
@@ -73,14 +71,12 @@ final class PoolAssemblyTest extends TestCase
         $config = RedisOptions::create(host: 'unreachable-redis.invalid');
         $first = new Pool(new PoolOption(
             new RedisConnectionFactory($config, 1),
-            new CoroutineCapacity($config->poolOption->maxConnections()),
-            $config->poolOption->maxConnections(),
+            new CoroutineCapacity($config->poolOption->capacity()->capacity()),
             $config->poolOption->waitTimeout(),
         ));
         $second = new Pool(new PoolOption(
             new RedisConnectionFactory($config, 2),
-            new CoroutineCapacity($config->poolOption->maxConnections()),
-            $config->poolOption->maxConnections(),
+            new CoroutineCapacity($config->poolOption->capacity()->capacity()),
             $config->poolOption->waitTimeout(),
         ));
 

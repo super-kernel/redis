@@ -46,7 +46,8 @@ final class OptionDiscoveryTest extends TestCase
         try {
             $factory->get('missing');
             self::fail('Unknown names must fail without resolving the default item.');
-        } catch (ConfigurationNotFoundException) {
+        } catch (ConfigurationNotFoundException $exception) {
+            self::assertSame('No Redis configuration item is named "missing".', $exception->getMessage());
             self::assertSame([], $source->calls);
         }
 

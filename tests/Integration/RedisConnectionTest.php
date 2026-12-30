@@ -49,6 +49,6 @@ final class RedisConnectionTest extends CoroutineTestCase
             self::markTestSkipped('Set REDIS_TEST_PORT to a disposable local Redis server TCP port.');
         }
 
-        return RedisOptions::create(port: (int) $port, maxConnections: 1);
+        return RedisOptions::create(port: (int) $port, capacity: 1);
     }
 }
