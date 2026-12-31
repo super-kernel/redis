@@ -8,12 +8,8 @@ use LogicException;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 use ReflectionException;
 use SuperKernel;
-use SuperKernel\Annotator\AnnotationCollector;
-use SuperKernel\Annotator\Model\AttributeMetadata;
-use SuperKernel\Annotator\Model\PackageAnnotations;
 use SuperKernel\Config\Exception\ConfigurationNotFoundException;
 use SuperKernel\Context\ApplicationContext;
 use SuperKernel\Contract\ConfigInterface;
@@ -27,6 +23,7 @@ use SuperKernel\Redis\Proxy\Redis;
 use SuperKernel\Redis\Tests\Fixture\RedisConfigurationItems;
 use SuperKernel\Redis\Tests\Fixture\RedisFactoryConsumer;
 use SuperKernel\Redis\Tests\Fixture\SingleRedisConfiguration;
+use SuperKernel\Testing\TestContainer;
 use Throwable;
 
 #[RunTestsInSeparateProcesses]
@@ -161,16 +158,6 @@ final class OptionDiscoveryTest extends TestCase
     private function container(bool $declareSource = true, ?string $source = null): Container
     {
         $classes = [
-            SuperKernel\Di\Definer\ProviderDefiner::class,
-            SuperKernel\Di\Definer\FactoryDefiner::class,
-            SuperKernel\Di\Definer\ClassDefiner::class,
-            SuperKernel\Di\Resolver\FactoryResolver::class,
-            SuperKernel\Di\Resolver\ProviderResolver::class,
-            SuperKernel\Di\Resolver\ClassResolver::class,
-            SuperKernel\Di\Resolver\PropertyResolver::class,
-            SuperKernel\Di\Resolver\MethodResolver::class,
-            SuperKernel\Di\PropertyHandler\AutowiredPropertyHandler::class,
-            SuperKernel\Reflector\Provider\ReflectorProvider::class,
             SuperKernel\Config\Provider\ConfigProvider::class,
             SuperKernel\Redis\Provider\RedisFactoryProvider::class,
             SuperKernel\Redis\Pool\RedisPool::class,
@@ -178,15 +165,7 @@ final class OptionDiscoveryTest extends TestCase
         if ($declareSource) {
             $classes[] = $source ?? SingleRedisConfiguration::class;
         }
-        $metadata = [];
-        foreach ($classes as $class) {
-            foreach (new ReflectionClass($class)->getAttributes() as $attribute) {
-                $metadata[$class][] = new AttributeMetadata($attribute->newInstance());
-            }
-        }
-        $container = new Container(new AnnotationCollector([
-            new PackageAnnotations('super-kernel/redis-test', null, $metadata, [], []),
-        ]));
+        $container = TestContainer::create($classes);
         ApplicationContext::setContainer($container);
 
         return $container;
