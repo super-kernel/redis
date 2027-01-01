@@ -98,7 +98,7 @@ Build the project and run the script:
 
 ```bash
 skernel build
-php bin/greeting.php
+skernel php bin/greeting.php
 ```
 
 It prints `Hello from Redis`.
