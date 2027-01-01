@@ -98,7 +98,7 @@ run(static function (): void {
 
 ```bash
 skernel build
-php bin/greeting.php
+skernel php bin/greeting.php
 ```
 
 它会打印 `Hello from Redis`。
